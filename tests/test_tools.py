@@ -46,3 +46,14 @@ def test_default_question_of_lecture1_is_answerable_from_glossary():
     assert "3レベル" in DEFAULT_QUESTION
     hits = json.loads(tools.search_glossary("3レベル"))
     assert hits[0]["term"] == "宿題の3レベル"
+
+
+def test_make_quiz_returns_question_and_answer():
+    quiz = json.loads(tools.make_quiz(2))
+    assert quiz["lecture"] == 2
+    assert quiz["question"] and quiz["answer"]
+
+
+def test_make_quiz_rejects_out_of_range_lecture():
+    assert "1以上の整数" in tools.make_quiz(0)
+    assert "用語集にありません" in tools.make_quiz(99)
