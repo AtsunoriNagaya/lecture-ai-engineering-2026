@@ -46,3 +46,25 @@ def test_glossary_result_comes_back_through_mcp(tmp_path):
     assert returns and returns[0].tool_name == GLOSSARY_TOOL
     assert str(returns[0].content).strip()  # 検索結果（または「見つかりませんでした」）が戻っている
     assert result.output
+
+
+QUIZ_TOOL = "glossary_make_quiz"
+
+
+def test_make_quiz_is_exposed_with_lecture_arg(tmp_path):
+    model = TestModel(call_tools=[])
+    build_mcp_agent(_glossary_only_config(tmp_path)).run_sync("ツール一覧", model=model)
+
+    tools_by_name = {t.name: t for t in model.last_model_request_parameters.function_tools}
+    assert QUIZ_TOOL in tools_by_name
+    assert "lecture" in tools_by_name[QUIZ_TOOL].parameters_json_schema["properties"]
+
+
+def test_make_quiz_returns_question_through_mcp(tmp_path):
+    # TestModel は int 引数に 0 を入れるので、範囲外のメッセージが MCP 越しに戻ることも確かめられる
+    model = TestModel(call_tools=[QUIZ_TOOL])
+    result = build_mcp_agent(_glossary_only_config(tmp_path)).run_sync("第0回のクイズ", model=model)
+
+    returns = _parts(result, ToolReturnPart)
+    assert returns and returns[0].tool_name == QUIZ_TOOL
+    assert "1以上の整数" in str(returns[0].content)
